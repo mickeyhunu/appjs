@@ -2,16 +2,45 @@ const db = require('../config/db');
 
 exports.updateMessage = async (req, res) => {
   const storeNo = req.params.storeNo; // 여기 수정
-  const { choiceMsg } = req.body;
+  const { choiceMsg, matchRoom, matchPerson, wingRoom } = req.body;
 
-  if (!storeNo || !choiceMsg) {
-    return res.status(400).json({ error: 'storeNo와 message는 필수입니다.' });
+  if (!storeNo) {
+    return res.status(400).json({ error: 'storeNo는 필수입니다.' });
+  }
+
+  // 들어온 값만 동적으로 SET 쿼리 생성
+  const fields = [];
+  const values = [];
+
+  if (choiceMsg) {
+    fields.push('choiceMsg = ?');
+    values.push(choiceMsg);
+  }
+
+  if (matchRoom !== undefined) {
+    fields.push('matchRoom = ?');
+    values.push(matchRoom);
+  }
+
+  if (matchPerson !== undefined) {
+    fields.push('matchPerson = ?');
+    values.push(matchPerson);
+  }
+
+  if (wingRoom !== undefined) {
+    fields.push('wingRoom = ?');
+    values.push(wingRoom);
+  }
+
+  if (fields.length === 0) {
+    return res.status(400).json({ error: 'choiceMsg, matchRoom, matchPerson, wingRoom 중 하나는 필수입니다.' });
   }
 
   try {
+    values.push(storeNo);
     const [result] = await db.execute(
-      `UPDATE INFO_CHOICE SET choiceMsg = ?, createdAt = CURRENT_TIMESTAMP WHERE storeNo = ?`,
-      [choiceMsg, storeNo]
+      `UPDATE INFO_CHOICE SET ${fields.join(', ')}, createdAt = CURRENT_TIMESTAMP WHERE storeNo = ?`,
+      values
     );
 
     if (result.affectedRows === 0) {
@@ -35,7 +64,7 @@ exports.getMessage = async (req, res) => {
 
   try {
     const [rows] = await db.execute(
-      `SELECT storeNo, choiceMsg FROM INFO_CHOICE WHERE storeNo = ?`,
+      `SELECT storeNo, choiceMsg, matchRoom, matchPerson, wingRoom FROM INFO_CHOICE WHERE storeNo = ?`,
       [storeNo]
     );
 
@@ -48,6 +77,9 @@ exports.getMessage = async (req, res) => {
       data: {
         storeNo: rows[0].storeNo,
         choiceMsg: rows[0].choiceMsg,
+        matchRoom: rows[0].matchRoom,
+        matchPerson: rows[0].matchPerson,
+        wingRoom: rows[0].wingRoom,
       },
     });
   } catch (error) {

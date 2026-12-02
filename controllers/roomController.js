@@ -10,7 +10,8 @@ exports.getRoomInfo = async (req, res) => {
     R.roomInfo, 
     R.waitInfo,
     R.roomDetail,
-    S.storeName, 
+    R.roomRaw,
+    S.storeName,
     S.storeAddress,
     S.storeEmoji,
     DATE_FORMAT(R.updatedAt, '%Y-%m-%d %H:%i') AS updatedAt
@@ -33,7 +34,7 @@ exports.getRoomInfo = async (req, res) => {
 // ✅ PUT /room/:storeNo
 exports.updateRoomInfo = async (req, res) => {
   const storeNo = req.params.storeNo;
-  const { roomInfo, waitInfo, roomDetail } = req.body;
+  const { roomInfo, waitInfo, roomDetail, roomRaw } = req.body;
 
   // 동적으로 SET 쿼리 생성
   const fields = [];
@@ -52,6 +53,12 @@ exports.updateRoomInfo = async (req, res) => {
   if (roomDetail !== undefined) {
     fields.push('roomDetail = ?');
     values.push(JSON.stringify(roomDetail));
+  }
+
+  // 룸 현황 인식 원본 텍스트 (가공 없이 그대로 저장)
+  if (roomRaw !== undefined) {
+    fields.push('roomRaw = ?');
+    values.push(roomRaw === null || typeof roomRaw === 'string' ? roomRaw : JSON.stringify(roomRaw));
   }
 
   if (fields.length === 0) {
